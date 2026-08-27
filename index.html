@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>收付流水 · 原型</title>
+  <style>
+    :root {
+      --primary: #1677ff;
+      --primary-hover: #4096ff;
+      --primary-active: #0958d9;
+      --primary-bg: #e6f4ff;
+      --text: rgba(0, 0, 0, 0.88);
+      --text-secondary: rgba(0, 0, 0, 0.45);
+      --text-tertiary: rgba(0, 0, 0, 0.25);
+      --border: #f0f0f0;
+      --border-strong: #d9d9d9;
+      --bg: #f5f5f5;
+      --card: #fff;
+      --header-h: 48px;
+      --tabs-h: 40px;
+      --radius: 6px;
+      --shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.03), 0 1px 6px -1px rgba(0, 0, 0, 0.02);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      background: var(--bg);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+        "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 14px;
+      line-height: 1.5714285714285714;
+    }
+    button, input, select { font-family: inherit; font-size: 14px; }
+    button { cursor: pointer; }
+    a { color: var(--primary); text-decoration: none; }
+
+    .app { min-height: 100%; display: flex; flex-direction: column; }
+
+    /* Header */
+    .header {
+      height: var(--header-h);
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 16px 0 12px;
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .header-left, .header-right { display: flex; align-items: center; gap: 4px; }
+    .icon-btn {
+      width: 34px; height: 34px;
+      border: 0; background: transparent; color: var(--text);
+      border-radius: 6px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .icon-btn:hover { background: rgba(0, 0, 0, 0.04); }
+    .breadcrumb {
+      display: flex; align-items: center; gap: 8px;
+      color: var(--text-secondary); font-size: 14px; margin-left: 4px;
+    }
+    .breadcrumb .sep { color: var(--text-tertiary); }
+    .breadcrumb .current { color: var(--text); }
+    .search-chip {
+      display: inline-flex; align-items: center; gap: 8px;
+      height: 32px; padding: 0 10px 0 8px;
+      border: 1px solid var(--border-strong); border-radius: 16px;
+      color: var(--text-secondary); background: #fff; margin-right: 8px;
+    }
+    .search-chip kbd {
+      font: 12px ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text-secondary); background: #f5f5f5;
+      border: 1px solid var(--border-strong); border-radius: 4px; padding: 0 5px;
+    }
+    .avatar {
+      width: 28px; height: 28px; border-radius: 50%;
+      background: linear-gradient(135deg, #69b1ff, #1677ff);
+      color: #fff; display: inline-flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 600; margin-left: 4px;
+    }
+
+    /* Tabs */
+    .tabs {
+      height: var(--tabs-h);
+      background: #fff;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 0 8px 0 12px;
+    }
+    .tab {
+      height: 32px; padding: 0 12px;
+      display: inline-flex; align-items: center; gap: 8px;
+      border-radius: 4px 4px 0 0;
+      color: var(--primary); font-weight: 500;
+      border-bottom: 2px solid var(--primary);
+      background: transparent;
+    }
+    .tab .close {
+      width: 14px; height: 14px; border: 0; background: transparent;
+      color: var(--text-secondary); display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 4px; padding: 0;
+    }
+    .tab .close:hover { background: rgba(0, 0, 0, 0.06); color: var(--text); }
+
+    /* Page */
+    .page { padding: 16px; flex: 1; }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 16px 16px 8px;
+    }
+    .card + .card { margin-top: 16px; padding: 16px; }
+
+    /* Filter */
+    .filter-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr auto;
+      gap: 16px 16px;
+      align-items: end;
+    }
+    .filter-extra {
+      display: none;
+      grid-template-columns: 1fr 1fr 1fr 1fr;
+      gap: 16px;
+      margin-top: 16px;
+    }
+    .filter-extra.open { display: grid; }
+    .field { min-width: 0; }
+    .field label {
+      display: block; margin-bottom: 8px;
+      color: var(--text); font-size: 14px;
+    }
+    .control {
+      width: 100%; height: 32px;
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 0 11px;
+      background: #fff; color: var(--text);
+      outline: none; transition: all .2s;
+    }
+    .control::placeholder { color: var(--text-tertiary); }
+    .control:hover { border-color: var(--primary-hover); }
+    .control:focus { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1); }
+    .select-wrap { position: relative; }
+    .select-wrap .control { padding-right: 28px; appearance: none; cursor: pointer; background: #fff; }
+    .select-wrap::after {
+      content: "";
+      position: absolute; right: 11px; top: 50%;
+      width: 8px; height: 8px;
+      border-right: 1.5px solid var(--text-secondary);
+      border-bottom: 1.5px solid var(--text-secondary);
+      transform: translateY(-70%) rotate(45deg);
+      pointer-events: none;
+    }
+    .date-range {
+      display: flex; align-items: center; height: 32px;
+      border: 1px solid var(--border-strong); border-radius: 6px; padding: 0 11px;
+      background: #fff; gap: 8px;
+    }
+    .date-range:hover { border-color: var(--primary-hover); }
+    .date-range:focus-within { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(22, 119, 255, 0.1); }
+    .date-range input {
+      border: 0; outline: none; width: 92px; height: 30px;
+      background: transparent; color: var(--text); padding: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .date-range .tilde { color: var(--text-tertiary); flex: 1; text-align: center; }
+    .date-range .cal { color: var(--text-secondary); display: flex; margin-left: auto; }
+
+    .filter-actions {
+      display: flex; align-items: center; gap: 8px;
+      padding-bottom: 0; white-space: nowrap;
+    }
+    .btn {
+      height: 32px; padding: 0 15px;
+      border-radius: 6px; border: 1px solid transparent;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: all .2s; line-height: 1;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); }
+    .btn-primary:active { background: var(--primary-active); }
+    .btn-default { background: #fff; color: var(--text); border-color: var(--border-strong); }
+    .btn-default:hover { color: var(--primary); border-color: var(--primary); }
+    .btn-link {
+      background: transparent; border: 0; color: var(--text);
+      padding: 0 4px; height: 32px;
+    }
+    .btn-link:hover { color: var(--primary); }
+    .btn-link svg { transition: transform .2s; }
+    .btn-link.open svg { transform: rotate(180deg); }
+
+    .toolbar { display: flex; justify-content: flex-end; margin-bottom: 12px; }
+
+    /* Table */
+    .table-wrap { overflow: auto; }
+    table { width: 100%; border-collapse: collapse; min-width: 1280px; }
+    th, td {
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border);
+      text-align: left; white-space: nowrap;
+      font-size: 14px;
+    }
+    th {
+      background: #fafafa; color: var(--text); font-weight: 600;
+      position: sticky; top: 0;
+    }
+    td { color: var(--text); }
+    tr:hover td { background: #fafafa; }
+    .ellipsis {
+      max-width: 240px; overflow: hidden; text-overflow: ellipsis; display: inline-block;
+      vertical-align: bottom;
+    }
+    .dash { color: var(--text-tertiary); }
+    .link { color: var(--primary); background: none; border: 0; padding: 0; }
+    .link:hover { color: var(--primary-hover); }
+    .op { display: flex; gap: 12px; }
+
+    /* Pagination */
+    .pager {
+      display: flex; align-items: center; justify-content: space-between;
+      padding-top: 16px; color: var(--text);
+    }
+    .pager-left { display: flex; align-items: center; gap: 12px; color: var(--text-secondary); }
+    .pager-right { display: flex; align-items: center; gap: 8px; }
+    .page-btn {
+      min-width: 32px; height: 32px; padding: 0 6px;
+      border: 1px solid var(--border-strong); border-radius: 6px;
+      background: #fff; color: var(--text);
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .page-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+    .page-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .page-btn:disabled { color: var(--text-tertiary); cursor: not-allowed; background: #f5f5f5; }
+
+    /* Modal */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0, 0, 0, 0.45); z-index: 50;
+      align-items: center; justify-content: center;
+    }
+    .overlay.show { display: flex; }
+    .modal {
+      width: 480px; background: #fff; border-radius: 8px;
+      box-shadow: 0 6px 16px 0 rgba(0, 0, 0, 0.08), 0 3px 6px -4px rgba(0, 0, 0, 0.12);
+    }
+    .modal-voucher {
+      width: 920px; max-width: calc(100vw - 40px); max-height: calc(100vh - 40px);
+      display: flex; flex-direction: column;
+    }
+    .modal-voucher .modal-bd {
+      overflow: auto; background: #f5f5f5; padding: 16px 20px 20px;
+    }
+    .modal-hd-actions { display: flex; align-items: center; gap: 8px; }
+
+    .receipt {
+      width: 860px; margin: 0 auto; background: #fff; color: #111;
+      border: 1.5px solid #222; font-family: "Songti SC", "SimSun", "Noto Serif SC", serif;
+      font-size: 13px; line-height: 1.45; position: relative;
+    }
+    .receipt * { box-sizing: border-box; }
+    .receipt-hd {
+      display: grid; grid-template-columns: 1fr auto 1fr;
+      align-items: center; padding: 12px 16px 8px; border-bottom: 1.5px solid #222;
+    }
+    .receipt-brand { display: flex; align-items: center; gap: 8px; }
+    .citic-logo {
+      width: 36px; height: 36px; border-radius: 50%; background: #e60012;
+      color: #fff; display: flex; align-items: center; justify-content: center;
+      font-family: "PingFang SC", "Microsoft YaHei", sans-serif; font-weight: 700; font-size: 16px;
+    }
+    .citic-name { font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+    .citic-en { font-size: 10px; letter-spacing: 0.4px; color: #333; margin-top: 1px; }
+    .receipt-title { text-align: center; font-size: 26px; font-weight: 700; letter-spacing: 8px; }
+    .receipt-meta {
+      display: flex; justify-content: space-between; gap: 16px;
+      padding: 8px 16px; border-bottom: 1.5px solid #222; font-size: 12px;
+    }
+    .receipt-meta b { font-weight: 600; }
+    .lbl { display: block; font-size: 11px; color: #444; }
+    .lbl em { font-style: normal; font-size: 9px; color: #666; margin-left: 4px; font-family: Arial, sans-serif; }
+    .party-grid { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1.5px solid #222; }
+    .party { padding: 8px 16px 10px; position: relative; }
+    .party + .party { border-left: 1.5px solid #222; }
+    .party-title { font-weight: 700; margin-bottom: 6px; }
+    .party-title em { font-style: normal; font-size: 10px; margin-left: 6px; font-family: Arial, sans-serif; font-weight: 600; }
+    .kv { display: grid; grid-template-columns: 92px 1fr; gap: 4px 8px; align-items: start; margin-top: 4px; }
+    .kv .k { color: #333; }
+    .kv .v { word-break: break-all; }
+    .qr {
+      position: absolute; top: 8px; right: 12px; width: 72px; height: 72px;
+      border: 1px solid #111; background:
+        repeating-conic-gradient(#111 0% 25%, #fff 0% 50%) 0 0 / 8px 8px;
+    }
+    .amount-row { padding: 8px 16px; border-bottom: 1.5px solid #222; }
+    .amount-row .val { margin-top: 4px; font-size: 15px; font-weight: 700; letter-spacing: 1px; }
+    .detail-row { display: grid; grid-template-columns: 1fr 220px; min-height: 168px; border-bottom: 1.5px solid #222; }
+    .detail-list { padding: 8px 16px 12px; }
+    .detail-list p { margin: 0 0 4px; }
+    .seal-wrap { display: flex; align-items: center; justify-content: center; padding: 8px; }
+    .seal {
+      width: 148px; height: 148px; border-radius: 50%;
+      border: 4px solid #c8161d; color: #c8161d; position: relative;
+      display: flex; align-items: center; justify-content: center; text-align: center;
+      transform: rotate(-8deg);
+    }
+    .seal::before {
+      content: ""; position: absolute; inset: 6px; border: 1.5px solid #c8161d; border-radius: 50%;
+    }
+    .seal-inner { font-size: 12px; font-weight: 700; line-height: 1.45; padding: 0 16px; }
+    .seal-code { font-size: 9px; font-family: Arial, sans-serif; margin-top: 2px; letter-spacing: 0.3px; }
+    .receipt-ft {
+      display: flex; justify-content: space-between; padding: 8px 16px 6px; font-size: 12px;
+    }
+    .receipt-note {
+      padding: 0 16px 10px; font-size: 11px; color: #555; text-align: right;
+    }
+    .modal-hd {
+      padding: 16px 24px; font-size: 16px; font-weight: 600;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .modal-bd { padding: 8px 24px 20px; }
+    .modal-ft {
+      padding: 10px 16px; display: flex; justify-content: flex-end; gap: 8px;
+      border-top: 1px solid var(--border);
+    }
+    .meta { color: var(--text-secondary); font-size: 13px; margin-bottom: 16px; line-height: 1.7; }
+    .toast {
+      position: fixed; top: 24px; left: 50%; transform: translateX(-50%) translateY(-20px);
+      background: #fff; border-radius: 8px; padding: 10px 16px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08);
+      display: flex; align-items: center; gap: 8px;
+      opacity: 0; pointer-events: none; transition: all .2s; z-index: 80;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #52c41a; }
+
+    .empty {
+      padding: 48px 0; text-align: center; color: var(--text-secondary);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="header-left">
+        <button class="icon-btn" title="菜单" aria-label="菜单">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M4 6h16M4 12h16M4 18h16"/>
+          </svg>
+        </button>
+        <nav class="breadcrumb">
+          <span>Fund</span>
+          <span class="sep">/</span>
+          <span>公司业务</span>
+          <span class="sep">/</span>
+          <span class="current">收付流水</span>
+        </nav>
+      </div>
+      <div class="header-right">
+        <span class="search-chip">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/>
+          </svg>
+          搜索
+          <kbd>⌘ K</kbd>
+        </span>
+        <button class="icon-btn" title="设置">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="3"/>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" title="暗色模式">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 14.5A8.5 8.5 0 1 1 9.5 3 7 7 0 0 0 21 14.5z"/>
+          </svg>
+        </button>
+        <button class="icon-btn" title="全屏">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/>
+          </svg>
+        </button>
+        <span class="avatar">J</span>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <div class="tab">
+        收付流水
+        <button class="close" aria-label="关闭">
+          <svg width="10" height="10" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+      </div>
+      <button class="icon-btn" title="刷新" onclick="location.reload()">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/>
+        </svg>
+      </button>
+    </div>
+
+    <main class="page">
+      <section class="card">
+        <div class="filter-row">
+          <div class="field">
+            <label>主体名称</label>
+            <div class="select-wrap">
+              <select id="f-entity" class="control">
+                <option value="">选择主体名称</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>账号号</label>
+            <div class="select-wrap">
+              <select id="f-account" class="control">
+                <option value="">选择账号号</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>平台</label>
+            <div class="select-wrap">
+              <select id="f-platform" class="control">
+                <option value="">选择平台</option>
+              </select>
+            </div>
+          </div>
+          <div></div>
+
+          <div class="field">
+            <label>交易时间</label>
+            <div class="date-range">
+              <input id="f-from" type="text" value="2026-07-01" placeholder="开始日期" />
+              <span class="tilde">~</span>
+              <input id="f-to" type="text" value="2026-07-31" placeholder="结束日期" />
+              <span class="cal">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/>
+                </svg>
+              </span>
+            </div>
+          </div>
+          <div class="field">
+            <label>交易ID</label>
+            <input id="f-txid" class="control" placeholder="输入交易ID" />
+          </div>
+          <div class="field">
+            <label>账单号</label>
+            <input id="f-bill" class="control" placeholder="输入账单号" />
+          </div>
+          <div class="filter-actions">
+            <button class="btn btn-primary" onclick="search()">搜索</button>
+            <button class="btn btn-default" onclick="resetFilters()">重置</button>
+            <button id="expand-btn" class="btn btn-link" onclick="toggleExpand()">
+              展开
+              <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6">
+                <path d="M2 4l4 4 4-4"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div id="extra-filters" class="filter-extra">
+          <div class="field">
+            <label>状态</label>
+            <div class="select-wrap">
+              <select id="f-status" class="control">
+                <option value="">选择状态</option>
+                <option>DC_CREDIT</option>
+                <option>DC_DEBIT</option>
+                <option>DEPOSIT</option>
+                <option>PAYOUT</option>
+                <option>入账</option>
+                <option>出账</option>
+                <option>COLLECTION</option>
+                <option>Completed</option>
+                <option>CREDITED</option>
+                <option>DEBITED</option>
+                <option>POSTED</option>
+                <option>FEE</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>记账类型</label>
+            <div class="select-wrap">
+              <select id="f-type" class="control">
+                <option value="">选择记账类型</option>
+                <option>交易</option>
+                <option>手续费</option>
+                <option>退款</option>
+              </select>
+            </div>
+          </div>
+          <div class="field">
+            <label>科目</label>
+            <input id="f-subject" class="control" placeholder="按科目路径模糊查询" />
+          </div>
+          <div class="field">
+            <label>回单凭证</label>
+            <div class="select-wrap">
+              <select id="f-voucher" class="control">
+                <option value="">全部</option>
+                <option value="yes">有</option>
+                <option value="no">无</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="toolbar">
+          <button class="btn btn-primary" onclick="exportData()">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M5 21h14"/>
+            </svg>
+            导出数据
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>主体名称</th>
+                <th>账号号</th>
+                <th>平台</th>
+                <th>发生日期</th>
+                <th>交易信息</th>
+                <th>状态</th>
+                <th>记账类型</th>
+                <th>一级科目</th>
+                <th>二级科目</th>
+                <th>回单凭证</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+          </table>
+        </div>
+        <div class="pager">
+          <div class="pager-left">
+            <span id="total-text">共 0 条记录</span>
+            <div class="select-wrap" style="width: 108px;">
+              <select id="page-size" class="control" onchange="changePageSize()">
+                <option value="10">10条/页</option>
+                <option value="20" selected>20条/页</option>
+                <option value="50">50条/页</option>
+              </select>
+            </div>
+          </div>
+          <div class="pager-right" id="pager-btns"></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="overlay" class="overlay" onclick="if(event.target===this) closeMark()">
+    <div class="modal">
+      <div class="modal-hd">
+        标记科目
+        <button class="icon-btn" onclick="closeMark()">
+          <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+      </div>
+      <div class="modal-bd">
+        <div id="mark-meta" class="meta"></div>
+        <div class="field" style="margin-bottom: 16px;">
+          <label>一级科目</label>
+          <div class="select-wrap">
+            <select id="m-l1" class="control" onchange="syncL2()">
+              <option value="">请选择</option>
+              <option>电商业务</option>
+              <option>信息化</option>
+              <option>金融服务</option>
+              <option>其他收入</option>
+            </select>
+          </div>
+        </div>
+        <div class="field">
+          <label>二级科目</label>
+          <div class="select-wrap">
+            <select id="m-l2" class="control">
+              <option value="">请选择</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn btn-default" onclick="closeMark()">取消</button>
+        <button class="btn btn-primary" onclick="saveMark()">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="voucher-overlay" class="overlay" onclick="if(event.target===this) closeVoucher()">
+    <div class="modal modal-voucher">
+      <div class="modal-hd">
+        查看凭证
+        <button class="icon-btn" onclick="closeVoucher()">
+          <svg width="12" height="12" viewBox="0 0 12 12"><path d="M2 2l8 8M10 2L2 10" stroke="currentColor" stroke-width="1.4"/></svg>
+        </button>
+      </div>
+      <div class="modal-bd">
+        <div id="receipt-paper" class="receipt"></div>
+      </div>
+      <div class="modal-ft">
+        <button class="btn btn-primary" onclick="downloadVoucher()">下载凭证</button>
+        <button class="btn btn-default" onclick="closeVoucher()">关闭</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast"><span class="dot"></span><span id="toast-text">已保存</span></div>
+
+  <script>
+    const L2_MAP = {
+      "电商业务": ["销售收入", "平台佣金", "其他费用"],
+      "信息化": ["软件服务", "云资源", "其他费用"],
+      "金融服务": ["利息收入", "汇兑损益", "手续费"],
+      "其他收入": ["营业外收入", "其他费用"],
+    };
+
+    const ENTITIES = ["666", "杭州木雪科技", "上海环球贸易"];
+    const ACCOUNT_CATALOG = [
+      { entity: "666", account: "Airwallex-A01", platform: "Airwallex" },
+      { entity: "666", account: "Payoneer-A01", platform: "Payoneer" },
+      { entity: "666", account: "PayPal-A01", platform: "PayPal" },
+      { entity: "杭州木雪科技", account: "PingPong-A01", platform: "PingPong" },
+      { entity: "杭州木雪科技", account: "Worldfirst-A02", platform: "Worldfirst" },
+      { entity: "上海环球贸易", account: "HSBC-A01", platform: "HSBC" },
+      { entity: "上海环球贸易", account: "DAHSING-A01", platform: "DAHSING" },
+      { entity: "上海环球贸易", account: "Worldfirst-A01", platform: "Worldfirst" },
+    ];
+    const ACCOUNTS = ENTITIES.reduce((map, entity) => {
+      map[entity] = ACCOUNT_CATALOG.filter((item) => item.entity === entity).map((item) => item.account);
+      return map;
+    }, {});
+    const PLATFORMS = [...new Set(ACCOUNT_CATALOG.map((item) => item.platform))];
+    const TYPES = ["交易", "交易", "交易", "手续费"];
+
+    const PAYEE_BY_ENTITY = {
+      "666": { name: "广州牧雪科技有限公司", account: "8110901012800123456", bank: "中信银行广州高德支行", bankNo: "744551" },
+      "杭州木雪科技": { name: "杭州木雪科技有限公司", account: "8110901012800765432", bank: "中信银行杭州西湖支行", bankNo: "744318" },
+      "上海环球贸易": { name: "上海环球贸易有限公司", account: "8110901012800987654", bank: "中信银行上海分行营业部", bankNo: "744290" },
+    };
+    const PAYER_BANK = {
+      default: { bank: "HONGKONG AND SHANGHAI BANKING CORPORATION LIMITED", bankNo: "HSBCHKHHKHH" },
+      HSBC: { bank: "HONGKONG AND SHANGHAI BANKING CORPORATION LIMITED", bankNo: "HSBCHKHHKHH" },
+      DAHSING: { bank: "DAH SING BANK, LIMITED", bankNo: "DSBAHKHH" },
+      Airwallex: { bank: "AIRWALLEX (HONG KONG) LIMITED", bankNo: "AIRWHKHH" },
+      Payoneer: { bank: "PAYONEER HONG KONG LIMITED", bankNo: "PAYOHKHH" },
+      PingPong: { bank: "PINGPONG GLOBAL LIMITED", bankNo: "PPGLHKHH" },
+      Worldfirst: { bank: "WORLD FIRST UK LTD", bankNo: "WFIRGB2L" },
+      PayPal: { bank: "PAYPAL PTE. LTD.", bankNo: "PYPLSG2S" },
+    };
+    const COUNTERPARTIES = [
+      "Melrose Trading Ltd",
+      "Iconic Labs Inc",
+      "RS Commerce GmbH",
+      "Golden Gate LLC",
+      "Northstar Payments",
+      "HUACHAO TRADING LIMITED",
+      "BESTTECH LIMITED",
+      "MUXUE TRADE LIMITED",
+      "BESTADS LIMITED",
+      "STRIPE PAYMENTS EUROPE, LIMITED",
+      "Shopify Payments",
+      "Guangzhou HaoQianYi Trading Co LTD",
+    ];
+
+    function pad(n) { return String(n).padStart(2, "0"); }
+    function money(n, ccy) {
+      return `${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${ccy}`;
+    }
+    function amountOf(i) {
+      return ((i * 37) % 9800) + 12 + (i % 100) / 100;
+    }
+
+    function intToChinese(n) {
+      if (n === 0) return "零";
+      const d = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+      function four(num) {
+        const qian = Math.floor(num / 1000);
+        const bai = Math.floor(num / 100) % 10;
+        const shi = Math.floor(num / 10) % 10;
+        const ge = num % 10;
+        let s = "";
+        if (qian) s += d[qian] + "仟";
+        if (bai) s += d[bai] + "佰";
+        else if (qian && (shi || ge)) s += "零";
+        if (shi) s += (shi === 1 && !qian && !bai ? "拾" : d[shi] + "拾");
+        else if (bai && ge) s += "零";
+        if (ge) s += d[ge];
+        return s;
+      }
+      const yi = Math.floor(n / 100000000);
+      const wan = Math.floor(n / 10000) % 10000;
+      const rest = n % 10000;
+      let s = "";
+      if (yi) s += four(yi) + "亿";
+      if (wan) { if (yi && wan < 1000) s += "零"; s += four(wan) + "万"; }
+      else if (yi && rest) s += "零";
+      if (rest) { if (wan && rest < 1000) s += "零"; s += four(rest); }
+      return s || "零";
+    }
+
+    function toChineseMoney(amount, ccy) {
+      const prefix = { USD: "美元", EUR: "欧元", GBP: "英镑", HKD: "港币", CNY: "人民币", CNH: "人民币" }[ccy] || ccy;
+      const yuan = Math.floor(amount + 1e-6);
+      const fen = Math.round((amount - yuan) * 100);
+      const d = ["零", "壹", "贰", "叁", "肆", "伍", "陆", "柒", "捌", "玖"];
+      let s = prefix + intToChinese(yuan) + "元";
+      if (!fen) return s + "整";
+      const jiao = Math.floor(fen / 10);
+      const f = fen % 10;
+      if (jiao) s += d[jiao] + "角";
+      else if (f) s += "零";
+      if (f) s += d[f] + "分";
+      return s;
+    }
+
+    function hasVoucherOf(platform, type, i, inflow) {
+      if (type === "手续费" || !inflow) return false;
+      if (platform === "HSBC" || platform === "DAHSING") return true;
+      return i % 4 === 0;
+    }
+
+    function buildVoucher(row) {
+      const payee = PAYEE_BY_ENTITY[row.entity] || PAYEE_BY_ENTITY["666"];
+      const payerBank = PAYER_BANK[row.platform] || PAYER_BANK.default;
+      const date = row.time.slice(0, 10).replaceAll("-", "");
+      const charge = row.currency === "USD" ? 3 : 2.5;
+      const credited = Number((row.amount - charge).toFixed(2));
+      const serial = "SE" + String(193000000 + row.id * 17);
+      return {
+        serviceType: row.inflow ? "汇入-汇入汇款" : "汇出-汇出汇款",
+        date,
+        payer: {
+          name: row.inflow ? row.counterparty : payee.name,
+          account: row.inflow ? `1254${String(10000000 + row.id).slice(-8)}` : payee.account,
+          bank: row.inflow ? payerBank.bank : payee.bank,
+          bankNo: row.inflow ? payerBank.bankNo : payee.bankNo,
+        },
+        payee: {
+          name: row.inflow ? payee.name : row.counterparty,
+          account: row.inflow ? payee.account : `1254${String(20000000 + row.id).slice(-8)}`,
+          bank: row.inflow ? payee.bank : payerBank.bank,
+          bankNo: row.inflow ? payee.bankNo : payerBank.bankNo,
+        },
+        amountCN: toChineseMoney(row.amount, row.currency),
+        amountEn: money(row.amount, row.currency),
+        ourRef: "CITIC" + date + String(100000 + row.id).slice(-6),
+        declarationNo: "4401" + date + String(800000 + row.id).slice(-6),
+        foreignCharge: `${row.currency} ${charge.toFixed(2)}`,
+        actualReceived: money(credited, row.currency),
+        credited: money(credited, row.currency),
+        coreSerial: serial,
+        sealCode: "A" + String(880000 + row.id * 13).slice(-6),
+        sealOrg: payee.bank.includes("杭州") ? "中信银行杭州分行" : payee.bank.includes("上海") ? "中信银行上海分行" : "中信银行广州分行",
+      };
+    }
+
+    function statusOf(platform, inflow) {
+      const map = {
+        Airwallex: [inflow ? "DC_CREDIT" : "DC_DEBIT"],
+        Payoneer: [inflow ? "DEPOSIT" : "PAYOUT"],
+        PingPong: [inflow ? "入账" : "出账"],
+        Worldfirst: [inflow ? "COLLECTION" : "PAYOUT"],
+        PayPal: ["Completed"],
+        HSBC: [inflow ? "CREDITED" : "DEBITED"],
+        DAHSING: [inflow ? "POSTED" : "DEBITED"],
+      };
+      return (map[platform] || ["SETTLED"])[0];
+    }
+
+    function infoOf(platform, i, inflow) {
+      const amt = amountOf(i);
+      const name = COUNTERPARTIES[i % COUNTERPARTIES.length];
+      const ccy = ["USD", "EUR", "GBP", "HKD"][i % 4];
+      const templates = {
+        Airwallex: inflow
+          ? [
+              `${money(amt, ccy)} received from ${name}`,
+              `Aggregated from Linked Account ${money(amt, "USD")}`,
+            ]
+          : [
+              `${money(amt, ccy)} paid to ${name}`,
+              `FX conversion USD to ${ccy} ${money(amt, ccy)}`,
+            ],
+        Payoneer: inflow
+          ? [
+              `Payment from ${name} ${money(amt, "USD")}`,
+              `shopify payout weekly settlement ${money(amt, "USD")}`,
+              `Transfer between balances - USD to EUR`,
+            ]
+          : [
+              `Payment to ${name} invoice ${8800 + (i % 900)}`,
+              `Debit from Payoneer ${money(1.2 + (i % 9), "USD")}`,
+              `card charge ${money(amt, "USD")}`,
+            ],
+        PingPong: inflow
+          ? [
+              `${name} 入账 ${money(amt, "USD")}`,
+              `SHOPIFY 入账 ${money(amt, "EUR")}`,
+              `实时换汇转账-入账 ${money(amt, "USD")}`,
+            ]
+          : [
+              `实时换汇转账-出款 ${money(amt, "USD")}`,
+              `网商银行跨境通充值 ${money(amt, "CNY")}`,
+              `入账回退 ${money(amt, "USD")} ${name}`,
+            ],
+        Worldfirst: inflow
+          ? [
+              `Collection from ${name} ${money(amt, ccy)}`,
+              `Marketplace settlement ${money(amt, "USD")}`,
+            ]
+          : [
+              `Payout to ${name} ${money(amt, ccy)}`,
+              `FX Conversion USD to CNH ${money(amt, "CNH")}`,
+            ],
+        PayPal: inflow
+          ? [
+              `用户发起的收款 ${money(amt, "USD")} ${name}`,
+              `准备金放款 ${money(amt, "USD")}`,
+            ]
+          : [
+              `预先批准付款账单用户付款 ${money(amt, "USD")} ${name}`,
+              `普通币种兑换 USD → EUR ${money(amt, "EUR")}`,
+              `争议费 ${money(15 + (i % 20), "USD")}`,
+            ],
+        HSBC: inflow
+          ? [
+              `TT INWARD ${name} ${money(amt, "USD")}`,
+              `CREDIT INTEREST ${money(amt / 80, "HKD")}`,
+            ]
+          : [
+              `CHATS PAYMENT TO ${name} ${money(amt, "HKD")}`,
+              `TT OUTWARD ${name} ${money(amt, "USD")}`,
+            ],
+        DAHSING: inflow
+          ? [
+              `INCOMING TT ${name} ${money(amt, "USD")}`,
+              `INTEREST DEPOSIT ${money(amt / 90, "HKD")}`,
+            ]
+          : [
+              `OUTGOING TT ${name} ${money(amt, "USD")}`,
+              `LOCAL PAYMENT ${name} ${money(amt, "HKD")}`,
+            ],
+      };
+      const list = (templates[platform] || [`${money(amt, ccy)} ${name}`]);
+      return list[i % list.length];
+    }
+
+    function seedRows() {
+      const rows = [];
+      const presets = [
+        { entity: "666", account: "Airwallex-A01", platform: "Airwallex", time: "2026-07-22 02:13:34", info: "438.40 USD received from Melrose Trading Ltd", status: "DC_CREDIT", type: "交易", l1: "", l2: "", counterparty: "Melrose Trading Ltd", amount: 438.4, currency: "USD", inflow: true, hasVoucher: true },
+        { entity: "666", account: "Payoneer-A01", platform: "Payoneer", time: "2026-07-22 01:54:44", info: "Payment from MUXUE TRADE LIMITED 7,000.00 USD", status: "DEPOSIT", type: "交易", l1: "电商业务", l2: "其他费用", counterparty: "MUXUE TRADE LIMITED", amount: 7000, currency: "USD", inflow: true, hasVoucher: true },
+        { entity: "杭州木雪科技", account: "PingPong-A01", platform: "PingPong", time: "2026-07-21 23:40:34", info: "SHOPIFY 入账 2,632.00 EUR", status: "入账", type: "交易", l1: "", l2: "", counterparty: "Shopify Payments", amount: 2632, currency: "EUR", inflow: true, hasVoucher: false },
+        { entity: "杭州木雪科技", account: "Worldfirst-A02", platform: "Worldfirst", time: "2026-07-21 21:18:09", info: "Collection from RS Commerce GmbH 1,313.51 EUR", status: "COLLECTION", type: "交易", l1: "", l2: "", counterparty: "RS Commerce GmbH", amount: 1313.51, currency: "EUR", inflow: true, hasVoucher: false },
+        { entity: "上海环球贸易", account: "HSBC-A01", platform: "HSBC", time: "2026-07-21 18:02:51", info: "TT INWARD Northstar Payments 9,850.00 USD", status: "CREDITED", type: "交易", l1: "电商业务", l2: "销售收入", counterparty: "Northstar Payments", amount: 9850, currency: "USD", inflow: true, hasVoucher: true },
+        { entity: "666", account: "PayPal-A01", platform: "PayPal", time: "2026-07-21 16:44:12", info: "用户发起的收款 1,280.00 USD BESTADS LIMITED", status: "Completed", type: "交易", l1: "", l2: "", counterparty: "BESTADS LIMITED", amount: 1280, currency: "USD", inflow: true, hasVoucher: false },
+        { entity: "上海环球贸易", account: "DAHSING-A01", platform: "DAHSING", time: "2026-07-21 15:08:03", info: "INCOMING TT Golden Gate LLC 3,420.00 USD", status: "POSTED", type: "交易", l1: "", l2: "", counterparty: "Golden Gate LLC", amount: 3420, currency: "USD", inflow: true, hasVoucher: true },
+        { entity: "杭州木雪科技", account: "PingPong-A01", platform: "PingPong", time: "2026-07-21 11:26:40", info: "STRIPE PAYMENTS EUROPE, LIMITED 入账 8,760.55 USD", status: "入账", type: "交易", l1: "电商业务", l2: "销售收入", counterparty: "STRIPE PAYMENTS EUROPE, LIMITED", amount: 8760.55, currency: "USD", inflow: true, hasVoucher: false },
+      ];
+      presets.forEach((item, i) => rows.push({ id: i + 1, txid: item.platform.slice(0, 3).toUpperCase() + String(880001 + i), bill: "BILL-202607-" + String(10001 + i), ...item }));
+
+      for (let i = presets.length; i < 669; i++) {
+        const catalog = ACCOUNT_CATALOG[i % ACCOUNT_CATALOG.length];
+        const inflow = i % 3 !== 0;
+        const type = TYPES[i % TYPES.length];
+        const marked = i % 9 === 2;
+        const day = 1 + (i % 31);
+        const hour = i % 24;
+        const min = (i * 7) % 60;
+        const sec = (i * 13) % 60;
+        const amount = type === "手续费" ? 1.2 + (i % 12) : amountOf(i);
+        const currency = ["USD", "EUR", "GBP", "HKD"][i % 4];
+        const counterparty = COUNTERPARTIES[i % COUNTERPARTIES.length];
+        rows.push({
+          id: i + 1,
+          entity: catalog.entity,
+          account: catalog.account,
+          platform: catalog.platform,
+          time: `2026-07-${pad(day)} ${pad(hour)}:${pad(min)}:${pad(sec)}`,
+          info: type === "手续费"
+            ? `${catalog.platform} fee ${money(amount, "USD")}`
+            : infoOf(catalog.platform, i, inflow),
+          status: type === "手续费" ? "FEE" : statusOf(catalog.platform, inflow),
+          type,
+          l1: marked ? "电商业务" : "",
+          l2: marked ? (i % 2 ? "其他费用" : "销售收入") : "",
+          txid: catalog.platform.slice(0, 3).toUpperCase() + String(1000000 + i),
+          bill: "BILL-202607-" + String(10000 + i),
+          counterparty,
+          amount: type === "手续费" ? amount : amountOf(i),
+          currency: type === "手续费" ? "USD" : currency,
+          inflow,
+          hasVoucher: hasVoucherOf(catalog.platform, type, i, inflow),
+        });
+      }
+      return rows;
+    }
+
+    const ALL = seedRows();
+    let filtered = ALL.slice();
+    let page = 1;
+    let pageSize = 20;
+    let markingId = null;
+    let voucherId = null;
+
+    function fillSelect(id, values) {
+      const el = document.getElementById(id);
+      const current = el.value;
+      el.innerHTML = el.options[0].outerHTML;
+      values.forEach((v) => {
+        const opt = document.createElement("option");
+        opt.value = v; opt.textContent = v;
+        el.appendChild(opt);
+      });
+      el.value = values.includes(current) ? current : "";
+    }
+
+    fillSelect("f-entity", ENTITIES);
+    fillSelect("f-account", [...new Set(Object.values(ACCOUNTS).flat())]);
+    fillSelect("f-platform", PLATFORMS);
+
+    document.getElementById("f-entity").addEventListener("change", () => {
+      const entity = document.getElementById("f-entity").value;
+      fillSelect("f-account", entity ? ACCOUNTS[entity] : [...new Set(Object.values(ACCOUNTS).flat())]);
+    });
+
+    function toggleExpand() {
+      const extra = document.getElementById("extra-filters");
+      const btn = document.getElementById("expand-btn");
+      extra.classList.toggle("open");
+      btn.classList.toggle("open", extra.classList.contains("open"));
+      btn.childNodes[0].textContent = extra.classList.contains("open") ? "收起" : "展开";
+    }
+
+    function currentFilters() {
+      return {
+        entity: document.getElementById("f-entity").value,
+        account: document.getElementById("f-account").value,
+        platform: document.getElementById("f-platform").value,
+        from: document.getElementById("f-from").value,
+        to: document.getElementById("f-to").value,
+        txid: document.getElementById("f-txid").value.trim().toLowerCase(),
+        bill: document.getElementById("f-bill").value.trim().toLowerCase(),
+        status: document.getElementById("f-status").value,
+        type: document.getElementById("f-type").value,
+        subject: document.getElementById("f-subject").value.trim(),
+        voucher: document.getElementById("f-voucher").value,
+      };
+    }
+
+    function search() {
+      const f = currentFilters();
+      filtered = ALL.filter((row) => {
+        if (f.entity && row.entity !== f.entity) return false;
+        if (f.account && row.account !== f.account) return false;
+        if (f.platform && row.platform !== f.platform) return false;
+        const day = row.time.slice(0, 10);
+        if (f.from && day < f.from) return false;
+        if (f.to && day > f.to) return false;
+        if (f.txid && !row.txid.toLowerCase().includes(f.txid)) return false;
+        if (f.bill && !row.bill.toLowerCase().includes(f.bill)) return false;
+        if (f.status && row.status !== f.status) return false;
+        if (f.type && row.type !== f.type) return false;
+        if (f.subject) {
+          const path = [row.l1, row.l2].filter(Boolean).join("/");
+          if (!path.includes(f.subject)) return false;
+        }
+        if (f.voucher === "yes" && !row.hasVoucher) return false;
+        if (f.voucher === "no" && row.hasVoucher) return false;
+        return true;
+      });
+      page = 1;
+      render();
+    }
+
+    function resetFilters() {
+      document.getElementById("f-entity").value = "";
+      fillSelect("f-account", [...new Set(Object.values(ACCOUNTS).flat())]);
+      document.getElementById("f-platform").value = "";
+      document.getElementById("f-from").value = "2026-07-01";
+      document.getElementById("f-to").value = "2026-07-31";
+      document.getElementById("f-txid").value = "";
+      document.getElementById("f-bill").value = "";
+      document.getElementById("f-status").value = "";
+      document.getElementById("f-type").value = "";
+      document.getElementById("f-subject").value = "";
+      document.getElementById("f-voucher").value = "";
+      search();
+    }
+
+    function changePageSize() {
+      pageSize = Number(document.getElementById("page-size").value);
+      page = 1;
+      render();
+    }
+
+    function subjectCell(value, id) {
+      if (!value) return '<span class="dash">-</span>';
+      return `<button class="link" onclick="openMark(${id})">${value}</button>`;
+    }
+
+    function render() {
+      const total = filtered.length;
+      const pages = Math.max(1, Math.ceil(total / pageSize));
+      if (page > pages) page = pages;
+      const start = (page - 1) * pageSize;
+      const slice = filtered.slice(start, start + pageSize);
+      const tbody = document.getElementById("tbody");
+      if (!slice.length) {
+        tbody.innerHTML = `<tr><td colspan="11"><div class="empty">没有符合条件的流水，请调整筛选后重试</div></td></tr>`;
+      } else {
+        tbody.innerHTML = slice.map((row) => `
+          <tr>
+            <td>${row.entity}</td>
+            <td>${row.account}</td>
+            <td>${row.platform}</td>
+            <td>${row.time}</td>
+            <td><span class="ellipsis" title="${row.info}">${row.info}</span></td>
+            <td>${row.status}</td>
+            <td>${row.type}</td>
+            <td>${subjectCell(row.l1, row.id)}</td>
+            <td>${subjectCell(row.l2, row.id)}</td>
+            <td>${row.hasVoucher ? "有" : '<span class="dash">无</span>'}</td>
+            <td class="op">
+              <button class="link" onclick="openMark(${row.id})">标记</button>
+              ${row.hasVoucher ? `<button class="link" onclick="openVoucher(${row.id})">查看凭证</button>` : ""}
+            </td>
+          </tr>
+        `).join("");
+      }
+      document.getElementById("total-text").textContent = `共 ${total} 条记录`;
+
+      const btns = [];
+      const push = (label, target, opts = {}) => {
+        btns.push(`<button class="page-btn ${opts.active ? "active" : ""}" ${opts.disabled ? "disabled" : ""} onclick="goPage(${target})">${label}</button>`);
+      };
+      push("«", 1, { disabled: page === 1 });
+      push("‹", page - 1, { disabled: page === 1 });
+      const windowSize = 5;
+      let from = Math.max(1, page - 2);
+      let to = Math.min(pages, from + windowSize - 1);
+      from = Math.max(1, to - windowSize + 1);
+      for (let i = from; i <= to; i++) push(String(i), i, { active: i === page });
+      push("›", page + 1, { disabled: page === pages });
+      push("»", pages, { disabled: page === pages });
+      document.getElementById("pager-btns").innerHTML = btns.join("");
+    }
+
+    function goPage(p) { page = p; render(); }
+
+    function openMark(id) {
+      const row = ALL.find((r) => r.id === id);
+      if (!row) return;
+      markingId = id;
+      document.getElementById("mark-meta").innerHTML =
+        `主体 ${row.entity} · ${row.platform}<br>${row.time}<br>${row.info}`;
+      document.getElementById("m-l1").value = row.l1;
+      syncL2();
+      document.getElementById("m-l2").value = row.l2;
+      document.getElementById("overlay").classList.add("show");
+    }
+    function closeMark() {
+      document.getElementById("overlay").classList.remove("show");
+      markingId = null;
+    }
+    function syncL2() {
+      const l1 = document.getElementById("m-l1").value;
+      const l2 = document.getElementById("m-l2");
+      l2.innerHTML = '<option value="">请选择</option>';
+      (L2_MAP[l1] || []).forEach((name) => {
+        const opt = document.createElement("option");
+        opt.value = name; opt.textContent = name;
+        l2.appendChild(opt);
+      });
+    }
+    function saveMark() {
+      const row = ALL.find((r) => r.id === markingId);
+      if (!row) return;
+      row.l1 = document.getElementById("m-l1").value;
+      row.l2 = document.getElementById("m-l2").value;
+      closeMark();
+      render();
+      showToast("科目已标记");
+    }
+
+    function receiptHTML(v) {
+      return `
+        <div class="receipt-hd">
+          <div class="receipt-brand">
+            <div class="citic-logo">中</div>
+            <div>
+              <div class="citic-name">中信银行</div>
+              <div class="citic-en">CHINA CITIC BANK</div>
+            </div>
+          </div>
+          <div class="receipt-title">客户回单</div>
+          <div></div>
+        </div>
+        <div class="receipt-meta">
+          <div><span class="lbl">业务类型 <em>TYPE OF SERVICES</em></span><b>${v.serviceType}</b></div>
+          <div style="text-align:right"><span class="lbl">交易日期 <em>TRANSACTION DATE</em></span><b>${v.date}</b></div>
+        </div>
+        <div class="party-grid">
+          <div class="party">
+            <div class="party-title">付款人 <em>PAYER</em></div>
+            <div class="kv"><div class="k"><span class="lbl">户名 <em>NAME</em></span></div><div class="v">${v.payer.name}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">账号 <em>ACCOUNT NO.</em></span></div><div class="v">${v.payer.account}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">开户行名 <em>ACCOUNT BANK</em></span></div><div class="v">${v.payer.bank}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">开户行号 <em>ACCOUNT BANK NO.</em></span></div><div class="v">${v.payer.bankNo}</div></div>
+          </div>
+          <div class="party">
+            <div class="qr" title="核验二维码"></div>
+            <div class="party-title">收款人 <em>PAYEE</em></div>
+            <div class="kv"><div class="k"><span class="lbl">户名 <em>NAME</em></span></div><div class="v">${v.payee.name}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">账号 <em>ACCOUNT NO.</em></span></div><div class="v">${v.payee.account}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">开户行名 <em>ACCOUNT BANK</em></span></div><div class="v">${v.payee.bank}</div></div>
+            <div class="kv"><div class="k"><span class="lbl">开户行号 <em>ACCOUNT BANK NO.</em></span></div><div class="v">${v.payee.bankNo}</div></div>
+          </div>
+        </div>
+        <div class="amount-row">
+          <span class="lbl">币种及金额 <em>CURRENCY AND AMOUNT</em></span>
+          <div class="val">${v.amountCN}</div>
+        </div>
+        <div class="detail-row">
+          <div class="detail-list">
+            <div class="party-title">其他信息 <em>DETAILS</em></div>
+            <p>我行编号 OUR REF NO.：${v.ourRef}</p>
+            <p>申报号码 DECLARATION NO.：${v.declarationNo}</p>
+            <p>国外扣费 FOREIGN CHARGE：${v.foreignCharge}</p>
+            <p>实际收汇金额 ACTUAL AMOUNT RECEIVED：${v.actualReceived}</p>
+            <p>应入账金额 AMOUNT TO BE CREDITED：${v.credited}</p>
+          </div>
+          <div class="seal-wrap">
+            <div class="seal">
+              <div class="seal-inner">
+                ${v.sealOrg}<br>回单专用章
+                <div class="seal-code">${v.sealCode}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="receipt-ft">
+          <div>核心流水号：${v.coreSerial}</div>
+          <div>页数：1/1</div>
+        </div>
+        <div class="receipt-note">本电子回单仅供参考，真实性以银行核验结果为准。http://www.citicbank.com</div>
+      `;
+    }
+
+    function openVoucher(id) {
+      const row = ALL.find((r) => r.id === id);
+      if (!row || !row.hasVoucher) return;
+      voucherId = id;
+      document.getElementById("receipt-paper").innerHTML = receiptHTML(buildVoucher(row));
+      document.getElementById("voucher-overlay").classList.add("show");
+    }
+    function closeVoucher() {
+      document.getElementById("voucher-overlay").classList.remove("show");
+      voucherId = null;
+    }
+    function downloadVoucher() {
+      const row = ALL.find((r) => r.id === voucherId);
+      if (!row) return;
+      const v = buildVoucher(row);
+      const css = document.querySelector("style").textContent;
+      const html = `<!DOCTYPE html><html lang="zh-CN"><head><meta charset="UTF-8"><title>客户回单 ${v.coreSerial}</title>
+        <style>body{margin:24px;background:#f5f5f5;} ${css}</style></head>
+        <body><div class="receipt">${receiptHTML(v)}</div></body></html>`;
+      const blob = new Blob([html], { type: "text/html;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `中信银行客户回单-${v.coreSerial}.html`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("凭证已下载");
+    }
+
+    function exportData() {
+      const header = ["主体名称", "账号号", "平台", "发生日期", "交易信息", "状态", "记账类型", "一级科目", "二级科目", "回单凭证", "交易ID", "账单号"];
+      const lines = filtered.map((r) => [r.entity, r.account, r.platform, r.time, r.info, r.status, r.type, r.l1, r.l2, r.hasVoucher ? "有" : "无", r.txid, r.bill]
+        .map((v) => `"${String(v).replaceAll('"', '""')}"`).join(","));
+      const blob = new Blob(["\uFEFF" + [header.join(","), ...lines].join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "收付流水-2026-07.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast(`已导出 ${filtered.length} 条数据`);
+    }
+
+    function showToast(text) {
+      document.getElementById("toast-text").textContent = text;
+      const el = document.getElementById("toast");
+      el.classList.add("show");
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.classList.remove("show"), 1800);
+    }
+
+    document.addEventListener("keydown", (e) => {
+      const markOpen = document.getElementById("overlay").classList.contains("show");
+      const voucherOpen = document.getElementById("voucher-overlay").classList.contains("show");
+      if (e.key === "Enter" && !markOpen && !voucherOpen) search();
+      if (e.key === "Escape") { closeMark(); closeVoucher(); }
+    });
+
+    search();
+  </script>
+</body>
+</html>
